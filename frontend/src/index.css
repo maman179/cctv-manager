@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+}
+
+/* ==============================
+   AUTO LIGHT MODE
+============================== */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Background */
+:root[data-theme="light"] .bg-slate-950 {
+  background-color: #f1f5f9 !important;
+}
+
+:root[data-theme="light"] .bg-slate-900 {
+  background-color: #ffffff !important;
+}
+
+:root[data-theme="light"] .bg-slate-800 {
+  background-color: #e2e8f0 !important;
+}
+
+/* Text */
+:root[data-theme="light"] .text-white {
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .text-slate-300 {
+  color: #334155 !important;
+}
+
+:root[data-theme="light"] .text-slate-400 {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .text-slate-500 {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .text-slate-600 {
+  color: #94a3b8 !important;
+}
+
+/* Border */
+:root[data-theme="light"] .border-slate-800 {
+  border-color: #e2e8f0 !important;
+}
+
+:root[data-theme="light"] .border-slate-700 {
+  border-color: #cbd5e1 !important;
+}
+
+/* Input dan Select */
+:root[data-theme="light"] input,
+:root[data-theme="light"] select {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+/* Header */
+:root[data-theme="light"] header {
+  background-color: rgba(255, 255, 255, 0.95);
+  border-color: #e2e8f0;
+}
+
+/* Empty state */
+:root[data-theme="light"] .border-dashed {
+  border-color: #cbd5e1;
+}
