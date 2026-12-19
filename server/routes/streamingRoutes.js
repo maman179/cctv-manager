@@ -18,6 +18,11 @@ import {
   reactGetGroupOptions,
   reactSaveGroup,
   reactAddCameraToGroup,
+  reactUpdateGroup,
+  reactDeleteGroup,
+  reactGetStreamings,
+  reactUpdateStreaming,
+  reactDeleteStreaming,
 } from "../controllers/streamingController.js";
 
 import { authRequired } from "../middleware/authMiddleware.js";
@@ -25,12 +30,17 @@ import { authRequired } from "../middleware/authMiddleware.js";
 const router = express.Router();
 
 // API STREAMING REACT
+router.get("/api/management/streamings", reactGetStreamings);
 router.post("/api/streamings", authRequired, reactSaveStreaming);
+router.put("/api/management/streamings/:streamingId", reactUpdateStreaming);
+router.delete("/api/management/streamings/:streamingId", reactDeleteStreaming);
 
 // API GROUP REACT
 router.get("/api/management/group-options", authRequired, reactGetGroupOptions);
 router.post("/api/stream/:streamId/groups", authRequired, reactSaveGroup);
 router.post("/api/group/:groupId/cameras", authRequired, reactAddCameraToGroup);
+router.put("/api/group/:groupId", reactUpdateGroup);
+router.delete("/api/group/:groupId", reactDeleteGroup);
 
 //ExpressJS
 // Form tambah streaming
@@ -59,9 +69,7 @@ router.get("/view/:id", authRequired, viewStreaming);
 
 // Hapus streaming
 router.delete("/stream/:id", authRequired, deleteStreaming);
-
 router.get("/group/:id/add-camera", authRequired, addCameraToGroupForm);
-
 router.post("/group/:id/add-camera", authRequired, saveCameraToGroup);
 
 // PREVIEW STREAMING

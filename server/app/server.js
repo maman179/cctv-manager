@@ -81,15 +81,6 @@ app.use(
 // REACT FRONTEND
 app.use(express.static(CLIENT_DIST));
 
-// SPA FALLBACK
-app.get("*", (req, res, next) => {
-  if (req.path.startsWith("/api/")) {
-    return next();
-  }
-
-  res.sendFile(path.join(CLIENT_DIST, "index.html"));
-});
-
 // SESSION & FLASH
 app.use(cookieParser("secret"));
 
@@ -155,6 +146,15 @@ app.use("/about", aboutRoutes);
 
 app.use("/api", apiRoutes);
 app.use("/api", streamAuthRoutes);
+
+// SPA FALLBACK
+app.get("*", (req, res, next) => {
+  if (req.path.startsWith("/api/")) {
+    return next();
+  }
+
+  res.sendFile(path.join(CLIENT_DIST, "index.html"));
+});
 
 // START CAMERA PIPELINE
 cameras.forEach((cam) => {

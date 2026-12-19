@@ -1,10 +1,18 @@
 import { useState } from "react";
 
-import { Cctv, LayoutDashboard, Radio, Users, FolderTree } from "lucide-react";
+import {
+  Cctv,
+  LayoutDashboard,
+  Radio,
+  Users,
+  FolderTree,
+  Server,
+} from "lucide-react";
 
 import StreamingManagement from "../components/management/StreamingManagement";
 import CameraUserManagement from "../components/management/CameraUserManagement";
 import GroupManagement from "../components/management/GroupManagement";
+import NVRManagement from "../components/management/NVRManagement";
 
 export default function Management({ user, onBack }) {
   const [activeMenu, setActiveMenu] = useState("streaming");
@@ -12,17 +20,22 @@ export default function Management({ user, onBack }) {
   const menus = [
     {
       id: "streaming",
-      label: "Streaming",
+      label: "Create Streaming",
       icon: Radio,
     },
     {
       id: "camera",
-      label: "Camera User",
+      label: "Camera Settings",
       icon: Users,
     },
     {
+      id: "nvr",
+      label: "NVR Settings",
+      icon: Server,
+    },
+    {
       id: "group",
-      label: "Group Camera",
+      label: "Group Settings",
       icon: FolderTree,
     },
   ];
@@ -42,7 +55,7 @@ export default function Management({ user, onBack }) {
                 CAMERA<span className="text-blue-600">CCTV</span>
               </h1>
 
-              <p className="text-xs text-slate-500">Management CCTV</p>
+              <p className="text-xs text-slate-500">Dashboard Management</p>
             </div>
           </div>
 
@@ -69,21 +82,11 @@ export default function Management({ user, onBack }) {
 
       {/* CONTENT */}
       <main className="mx-auto max-w-[1800px] p-4 md:p-6">
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-slate-800">
-            Dashboard Manager
-          </h2>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Kelola streaming, pengguna kamera, dan grup CCTV.
-          </p>
-        </div>
-
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
           {/* SIDEBAR */}
           <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h3 className="mb-4 px-3 text-xs font-bold uppercase tracking-wider text-slate-400">
-              Management Menu
+              Menu Management
             </h3>
 
             <div className="space-y-2">
@@ -103,47 +106,23 @@ export default function Management({ user, onBack }) {
                     }`}
                   >
                     <Icon size={19} />
-
                     {menu.label}
                   </button>
                 );
               })}
-            </div>
-
-            {/* INFO */}
-            <div className="mt-6 border-t border-slate-100 pt-5">
-              <div className="rounded-xl bg-blue-50 p-4">
-                <div className="mb-2 flex items-center gap-2 text-blue-600">
-                  <Cctv size={20} />
-
-                  <span className="text-sm font-bold">DroneCam</span>
-                </div>
-
-                <p className="text-xs leading-relaxed text-slate-500">
-                  CCTV Management System untuk mengelola kamera dan streaming.
-                </p>
-              </div>
             </div>
           </aside>
 
           {/* MAIN PANEL */}
           <section className="min-w-0">
             {activeMenu === "streaming" && <StreamingManagement />}
+
             {activeMenu === "camera" && <CameraUserManagement />}
+
+            {activeMenu === "nvr" && <NVRManagement user={user} />}
+
             {activeMenu === "group" && <GroupManagement />}
           </section>
-          {activeMenu === "group" && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-              <FolderTree size={40} className="mx-auto mb-3 text-blue-500" />
-
-              <h3 className="text-lg font-bold text-slate-800">Group Camera</h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Modul pengelompokan kamera akan dibuat setelah Camera User
-                selesai.
-              </p>
-            </div>
-          )}
         </div>
       </main>
     </div>

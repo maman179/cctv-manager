@@ -14,6 +14,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [successMessage, setSuccessMessage] = useState("");
 
+  // CHECK AUTH
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -45,6 +46,7 @@ function App() {
     checkAuth();
   }, []);
 
+  // LOADING
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
@@ -56,6 +58,7 @@ function App() {
     );
   }
 
+  // LOGIN / REGISTER
   if (!user) {
     if (page === "register") {
       return (
@@ -84,8 +87,19 @@ function App() {
     return <Management user={user} onBack={() => setPage("dashboard")} />;
   }
 
+  // MANAGEMENT NVR
+  if (page === "nvr") {
+    return <NVRManagement user={user} onBack={() => setPage("dashboard")} />;
+  }
+
   // DASHBOARD MONITORING
-  return <Dashboard user={user} onManagement={() => setPage("management")} />;
+  return (
+    <Dashboard
+      user={user}
+      onManagement={() => setPage("management")}
+      onNVR={() => setPage("nvr")}
+    />
+  );
 }
 
 // RENDER REACT

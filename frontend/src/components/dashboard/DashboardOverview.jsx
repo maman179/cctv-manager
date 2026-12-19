@@ -18,7 +18,7 @@ export default function DashboardOverview({
             {getGreeting()}, {user?.username || "Pengguna"}
           </h2>
 
-          <p className="text-sm text-slate-400">Sistem Monitoring CCTV</p>
+          <p className="text-sm text-slate-400">{user?.role || "Pengguna"}</p>
         </div>
       </div>
 

@@ -447,3 +447,277 @@ export const nvrList = (req, res) => {
     return res.redirect("/");
   }
 };
+
+//=======REACT=============//
+
+// REACT: GET DAFTAR NVR
+export const reactGetNVRs = (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Session tidak ditemukan",
+      });
+    }
+
+    const nvrs = db
+      .prepare(
+        `
+      SELECT
+        n.*,
+        COUNT(nc.channelid) AS totalChannel
+      FROM nvrs n
+      LEFT JOIN nvr_channels nc ON nc.nvrid = n.nvrid
+      WHERE n.userid = ?
+      GROUP BY n.nvrid
+      ORDER BY n.created_at DESC
+    `,
+      )
+      .all(userId);
+
+    res.json({
+      success: true,
+      nvrs,
+    });
+  } catch (error) {
+    console.error("GET NVR ERROR:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Gagal mengambil data NVR",
+    });
+  }
+};
+
+// TAMBAH NVR MANUAL
+export const reactAddNVR = (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Session tidak ditemukan",
+      });
+    }
+
+    const {
+      name,
+      brand,
+      ip,
+      port,
+      rtsp_port,
+      username,
+      password,
+      model,
+      firmwareVersion,
+      serialNumber,
+    } = req.body;
+
+    if (!ip?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "IP NVR wajib diisi",
+      });
+    }
+
+    const exists = db
+      .prepare(
+        `
+      SELECT nvrid FROM nvrs
+      WHERE userid = ? AND ip = ?
+    `,
+      )
+      .get(userId, ip.trim());
+
+    if (exists) {
+      return res.status(400).json({
+        success: false,
+        message: "NVR dengan IP tersebut sudah terdaftar",
+      });
+    }
+
+    db.prepare(
+      `
+      INSERT INTO nvrs (
+        userid,
+        name,
+        brand,
+        ip,
+        port,
+        rtsp_port,
+        username,
+        password,
+        model,
+        firmwareVersion,
+        serialNumber
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+    ).run(
+      userId,
+      name?.trim() || ip.trim(),
+      brand?.trim() || "Unknown",
+      ip.trim(),
+      String(port || "80"),
+      String(rtsp_port || "554"),
+      username || "",
+      password || "",
+      model || "",
+      firmwareVersion || "",
+      serialNumber || "",
+    );
+
+    res.json({
+      success: true,
+      message: "NVR berhasil ditambahkan",
+    });
+  } catch (error) {
+    console.error("ADD NVR ERROR:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Gagal menambahkan NVR",
+    });
+  }
+};
+
+// UPDATE NVR
+export const reactUpdateNVR = (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+    const nvrId = String(req.params.nvrId || "").trim();
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Session tidak ditemukan",
+      });
+    }
+
+    const {
+      name,
+      brand,
+      ip,
+      port,
+      rtsp_port,
+      username,
+      password,
+      model,
+      firmwareVersion,
+      serialNumber,
+    } = req.body;
+
+    if (!ip?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "IP NVR wajib diisi",
+      });
+    }
+
+    const result = db
+      .prepare(
+        `
+      UPDATE nvrs
+      SET
+        name = ?,
+        brand = ?,
+        ip = ?,
+        port = ?,
+        rtsp_port = ?,
+        username = ?,
+        password = CASE WHEN ? = '' THEN password ELSE ? END,
+        model = ?,
+        firmwareVersion = ?,
+        serialNumber = ?
+      WHERE nvrid = ? AND userid = ?
+    `,
+      )
+      .run(
+        name?.trim() || ip.trim(),
+        brand || "Unknown",
+        ip.trim(),
+        String(port || "80"),
+        String(rtsp_port || "554"),
+        username || "",
+        password || "",
+        password || "",
+        model || "",
+        firmwareVersion || "",
+        serialNumber || "",
+        nvrId,
+        userId,
+      );
+
+    if (result.changes === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "NVR tidak ditemukan",
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "NVR berhasil diperbarui",
+    });
+  } catch (error) {
+    console.error("UPDATE NVR ERROR:", error);
+
+    if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+      return res.status(400).json({
+        success: false,
+        message: "IP NVR sudah digunakan",
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      message: "Gagal memperbarui NVR",
+    });
+  }
+};
+
+// DELETE NVR
+export const reactDeleteNVR = (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+    const nvrId = String(req.params.nvrId || "").trim();
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Session tidak ditemukan",
+      });
+    }
+
+    const result = db
+      .prepare(
+        `
+      DELETE FROM nvrs
+      WHERE nvrid = ? AND userid = ?
+    `,
+      )
+      .run(nvrId, userId);
+
+    if (result.changes === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "NVR tidak ditemukan",
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "NVR berhasil dihapus",
+    });
+  } catch (error) {
+    console.error("DELETE NVR ERROR:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Gagal menghapus NVR",
+    });
+  }
+};

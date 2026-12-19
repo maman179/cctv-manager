@@ -1192,3 +1192,377 @@ export const reactAddCameraToGroup = (req, res) => {
     });
   }
 };
+
+// ======================================
+// REACT - UPDATE GROUP
+// ======================================
+export const reactUpdateGroup = async (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+    const groupId = String(req.params.groupId || "").trim();
+    const groupname = String(req.body.groupname || "").trim();
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Silakan login terlebih dahulu.",
+      });
+    }
+
+    if (!groupId) {
+      return res.status(400).json({
+        success: false,
+        message: "ID group tidak valid.",
+      });
+    }
+
+    if (!groupname) {
+      return res.status(422).json({
+        success: false,
+        message: "Nama group wajib diisi.",
+      });
+    }
+
+    // Pastikan group merupakan milik user
+    const group = db
+      .prepare(
+        `
+        SELECT g.groupid
+        FROM groups g
+        JOIN streamings s
+          ON s.streamingid = g.idstreaming
+        WHERE g.groupid = ?
+          AND s.userid = ?
+      `,
+      )
+      .get(groupId, userId);
+
+    if (!group) {
+      return res.status(404).json({
+        success: false,
+        message: "Group tidak ditemukan.",
+      });
+    }
+
+    // Update nama group saja.
+    // Relasi kamera tidak diubah.
+    db.prepare(
+      `
+      UPDATE groups
+      SET groupname = ?
+      WHERE groupid = ?
+    `,
+    ).run(groupname, groupId);
+
+    await reloadFFmpeg();
+
+    return res.json({
+      success: true,
+      message: "Group berhasil diperbarui.",
+    });
+  } catch (error) {
+    console.error("REACT UPDATE GROUP ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Gagal memperbarui group.",
+    });
+  }
+};
+
+// ======================================
+// REACT - DELETE GROUP
+// ======================================
+export const reactDeleteGroup = async (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+    const groupId = String(req.params.groupId || "").trim();
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Silakan login terlebih dahulu.",
+      });
+    }
+
+    if (!groupId) {
+      return res.status(400).json({
+        success: false,
+        message: "ID group tidak valid.",
+      });
+    }
+
+    // Pastikan group milik user
+    const group = db
+      .prepare(
+        `
+        SELECT g.groupid
+        FROM groups g
+        JOIN streamings s
+          ON s.streamingid = g.idstreaming
+        WHERE g.groupid = ?
+          AND s.userid = ?
+      `,
+      )
+      .get(groupId, userId);
+
+    if (!group) {
+      return res.status(404).json({
+        success: false,
+        message: "Group tidak ditemukan.",
+      });
+    }
+
+    // Hapus group dan relasi kameranya dalam satu transaksi
+    const deleteTransaction = db.transaction(() => {
+      db.prepare(
+        `
+        DELETE FROM groupdetails
+        WHERE idgroup = ?
+      `,
+      ).run(groupId);
+
+      db.prepare(
+        `
+        DELETE FROM groups
+        WHERE groupid = ?
+      `,
+      ).run(groupId);
+    });
+
+    deleteTransaction();
+
+    await reloadFFmpeg();
+
+    return res.json({
+      success: true,
+      message: "Group berhasil dihapus.",
+    });
+  } catch (error) {
+    console.error("REACT DELETE GROUP ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Gagal menghapus group.",
+    });
+  }
+};
+
+// ======================================
+// REACT - UPDATE STREAMING
+// ======================================
+export const reactUpdateStreaming = async (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+    const streamingId = String(req.params.streamingId || "").trim();
+
+    const name = String(req.body.name || "").trim();
+    const location = String(req.body.location || "").trim();
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Silakan login terlebih dahulu.",
+      });
+    }
+
+    if (!name) {
+      return res.status(422).json({
+        success: false,
+        message: "Nama streaming wajib diisi.",
+      });
+    }
+
+    const stream = db
+      .prepare(
+        `
+      SELECT streamingid
+      FROM streamings
+      WHERE streamingid = ?
+        AND userid = ?
+    `,
+      )
+      .get(streamingId, userId);
+
+    if (!stream) {
+      return res.status(404).json({
+        success: false,
+        message: "Streaming tidak ditemukan.",
+      });
+    }
+
+    db.prepare(
+      `
+      UPDATE streamings
+      SET name = ?, location = ?
+      WHERE streamingid = ?
+        AND userid = ?
+    `,
+    ).run(name, location, streamingId, userId);
+
+    await reloadFFmpeg();
+
+    return res.json({
+      success: true,
+      message: "Streaming berhasil diperbarui.",
+    });
+  } catch (error) {
+    console.error("REACT UPDATE STREAMING ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Gagal memperbarui streaming.",
+    });
+  }
+};
+
+// ======================================
+// REACT - DELETE STREAMING
+// ======================================
+export const reactDeleteStreaming = async (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+    const streamingId = String(req.params.streamingId || "").trim();
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Silakan login terlebih dahulu.",
+      });
+    }
+
+    const stream = db
+      .prepare(
+        `
+      SELECT streamingid
+      FROM streamings
+      WHERE streamingid = ?
+        AND userid = ?
+    `,
+      )
+      .get(streamingId, userId);
+
+    if (!stream) {
+      return res.status(404).json({
+        success: false,
+        message: "Streaming tidak ditemukan.",
+      });
+    }
+
+    const deleteTransaction = db.transaction(() => {
+      // Ambil semua group dalam streaming
+      const groups = db
+        .prepare(
+          `
+        SELECT groupid
+        FROM groups
+        WHERE idstreaming = ?
+      `,
+        )
+        .all(streamingId);
+
+      // Hapus relasi kamera setiap group
+      const deleteDetails = db.prepare(`
+        DELETE FROM groupdetails
+        WHERE idgroup = ?
+      `);
+
+      for (const group of groups) {
+        deleteDetails.run(group.groupid);
+      }
+
+      // Hapus semua group
+      db.prepare(
+        `
+        DELETE FROM groups
+        WHERE idstreaming = ?
+      `,
+      ).run(streamingId);
+
+      // Hapus streaming
+      db.prepare(
+        `
+        DELETE FROM streamings
+        WHERE streamingid = ?
+          AND userid = ?
+      `,
+      ).run(streamingId, userId);
+    });
+
+    deleteTransaction();
+
+    await reloadFFmpeg();
+
+    return res.json({
+      success: true,
+      message: "Streaming beserta seluruh group berhasil dihapus.",
+    });
+  } catch (error) {
+    console.error("REACT DELETE STREAMING ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Gagal menghapus streaming.",
+    });
+  }
+};
+
+// ===============================
+// GET STREAMING UNTUK REACT
+// ===============================
+export const reactGetStreamings = (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Silakan login terlebih dahulu.",
+      });
+    }
+
+    const streamings = db
+      .prepare(
+        `
+      SELECT
+        streamingid,
+        name,
+        location
+      FROM streamings
+      WHERE userid = ?
+      ORDER BY name ASC
+    `,
+      )
+      .all(userId);
+
+    const getGroups = db.prepare(`
+      SELECT
+        g.groupid,
+        g.groupname,
+        COUNT(gd.cameraid) AS totalCamera
+      FROM groups g
+      LEFT JOIN groupdetails gd
+        ON gd.idgroup = g.groupid
+      WHERE g.idstreaming = ?
+      GROUP BY g.groupid, g.groupname
+      ORDER BY g.groupname ASC
+    `);
+
+    const result = streamings.map((streaming) => ({
+      ...streaming,
+      groups: getGroups.all(streaming.streamingid),
+    }));
+
+    return res.json({
+      success: true,
+      streamings: result,
+    });
+  } catch (error) {
+    console.error("REACT GET STREAMINGS ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Gagal mengambil data streaming.",
+    });
+  }
+};

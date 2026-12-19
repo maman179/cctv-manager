@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 
-import { MonitorPlay, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import Topbar from "../components/Topbar";
 
@@ -14,7 +14,7 @@ import { logout } from "../services/authService";
 
 import { updateTheme } from "../utils/darkmode";
 
-export default function Dashboard({ user, onManagement }) {
+export default function Dashboard({ user, onManagement, onNVR }) {
   const [groups, setGroups] = useState([]);
   const [recordings, setRecordings] = useState([]);
 
@@ -237,6 +237,7 @@ export default function Dashboard({ user, onManagement }) {
         onRefresh={fetchGroups}
         onLogout={handleLogout}
         onManagement={onManagement}
+        onNVR={onNVR}
       />
 
       <main className="mx-auto max-w-[1900px] space-y-5 p-4 md:p-6">
