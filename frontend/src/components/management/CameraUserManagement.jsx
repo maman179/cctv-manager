@@ -70,6 +70,10 @@ export default function CameraUserManagement() {
       setError("");
 
       const response = await fetch("/api/management/cameras", {
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
+        },
         credentials: "include",
       });
 
@@ -91,6 +95,10 @@ export default function CameraUserManagement() {
   const fetchRecordingStatus = async () => {
     try {
       const response = await fetch("/status", {
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
+        },
         credentials: "include",
       });
 
@@ -129,6 +137,10 @@ export default function CameraUserManagement() {
       setSuccess("");
 
       const response = await fetch("/api/management/cameras/scan", {
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
+        },
         method: "POST",
         credentials: "include",
       });
@@ -144,6 +156,10 @@ export default function CameraUserManagement() {
           const response = await fetch(
             "/api/management/cameras/scan/progress",
             {
+              headers: {
+                "Content-Type": "application/json",
+                "X-API-KEY": import.meta.env.VITE_API_KEY,
+              },
               credentials: "include",
             },
           );
@@ -222,11 +238,12 @@ export default function CameraUserManagement() {
       setSuccess("");
 
       const response = await fetch("/api/management/cameras", {
-        method: "POST",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
         },
+        method: "POST",
+        credentials: "include",
         body: JSON.stringify(form),
       });
 
@@ -280,11 +297,12 @@ export default function CameraUserManagement() {
       const response = await fetch(
         `/api/management/cameras/${editForm.cameraid}`,
         {
-          method: "PUT",
-          credentials: "include",
           headers: {
             "Content-Type": "application/json",
+            "X-API-KEY": import.meta.env.VITE_API_KEY,
           },
+          method: "PUT",
+          credentials: "include",
           body: JSON.stringify({
             name: editForm.name,
             ip: editForm.ip,
@@ -331,6 +349,10 @@ export default function CameraUserManagement() {
       const response = await fetch(
         `/api/management/cameras/${camera.cameraid}`,
         {
+          headers: {
+            "Content-Type": "application/json",
+            "X-API-KEY": import.meta.env.VITE_API_KEY,
+          },
           method: "DELETE",
           credentials: "include",
         },
@@ -372,6 +394,10 @@ export default function CameraUserManagement() {
         : `/start-record/${cameraId}`;
 
       const response = await fetch(endpoint, {
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
+        },
         credentials: "include",
       });
 

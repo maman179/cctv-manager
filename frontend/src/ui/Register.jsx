@@ -47,11 +47,12 @@ export default function Register({ onShowLogin }) {
       setLoading(true);
 
       const response = await fetch("/api/auth/register", {
-        method: "POST",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
         },
+        method: "POST",
+        credentials: "include",
         body: JSON.stringify({
           username: username.trim(),
           email: email.trim(),

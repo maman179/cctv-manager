@@ -31,11 +31,12 @@ export default function Login({ onShowRegister, successMessage }) {
       setLoading(true);
 
       const response = await fetch("/api/auth/login", {
-        method: "POST",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
         },
+        method: "POST",
+        credentials: "include",
         body: JSON.stringify({
           username: username.trim(),
           password,

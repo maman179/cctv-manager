@@ -176,6 +176,10 @@ export default function CameraCard({ camera }) {
     const checkRecording = async () => {
       try {
         const response = await fetch("/status", {
+          headers: {
+            "Content-Type": "application/json",
+            "X-API-KEY": import.meta.env.VITE_API_KEY,
+          },
           credentials: "include",
         });
 

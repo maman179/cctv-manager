@@ -1,5 +1,4 @@
 import express from "express";
-import { app as electronApp } from "electron";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";

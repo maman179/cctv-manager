@@ -39,14 +39,16 @@ export default function StreamingManagement() {
 
   const [message, setMessage] = useState(null);
 
-  // ===============================
   // GET STREAMINGS
-  // ===============================
   const fetchStreamings = async () => {
     try {
       setLoadingList(true);
 
       const response = await fetch("/api/management/streamings", {
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
+        },
         credentials: "include",
       });
 
@@ -73,9 +75,7 @@ export default function StreamingManagement() {
     fetchStreamings();
   }, []);
 
-  // ===============================
   // CREATE STREAMING
-  // ===============================
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage(null);
@@ -96,6 +96,7 @@ export default function StreamingManagement() {
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
         },
         body: JSON.stringify({
           name: name.trim(),
@@ -131,9 +132,7 @@ export default function StreamingManagement() {
     }
   };
 
-  // ===============================
   // EDIT STREAMING
-  // ===============================
   const handleEdit = (streaming) => {
     setEditingId(streaming.streamingid);
     setEditName(streaming.name || "");
@@ -167,6 +166,7 @@ export default function StreamingManagement() {
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
         },
         body: JSON.stringify({
           name: editName.trim(),
@@ -215,6 +215,10 @@ export default function StreamingManagement() {
       const response = await fetch(
         `/api/management/streamings/${streaming.streamingid}`,
         {
+          headers: {
+            "Content-Type": "application/json",
+            "X-API-KEY": import.meta.env.VITE_API_KEY,
+          },
           method: "DELETE",
           credentials: "include",
         },

@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, powerSaveBlocker } from "electron";
 import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
@@ -95,8 +95,8 @@ app.whenReady().then(async () => {
     console.log("=================================");
 
     await import("./app/server.js");
-
     await waitForServer(SERVER_URL);
+    powerSaveBlocker.start("prevent-app-suspension");
 
     createWindow();
   } catch (error) {

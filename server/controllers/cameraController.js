@@ -846,10 +846,7 @@ export const deleteCamera = async (req, res) => {
   }
 };
 
-// =====================================================
 // DETAIL KAMERA
-// =====================================================
-
 export const cameraDetail = (req, res) => {
   try {
     const userId = req.session.user?.id;

@@ -43,15 +43,17 @@ export default function GroupManagement() {
   const inputClass =
     "w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-blue-500";
 
-  // =========================
   // AMBIL DATA
-  // =========================
   const fetchData = async () => {
     try {
       setLoading(true);
       setError("");
 
       const response = await fetch("/api/management/group-options", {
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
+        },
         credentials: "include",
       });
 
@@ -126,6 +128,7 @@ export default function GroupManagement() {
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
         },
         body: JSON.stringify({
           name: form.name.trim(),
@@ -190,6 +193,7 @@ export default function GroupManagement() {
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
         },
         body: JSON.stringify({
           groupname: name,
@@ -215,9 +219,7 @@ export default function GroupManagement() {
     }
   };
 
-  // =========================
   // DELETE GROUP
-  // =========================
   const handleDeleteGroup = async (group) => {
     const confirmed = window.confirm(
       `Yakin ingin menghapus group "${group.groupname}"?\n\nRelasi kamera dalam group ini akan dihapus, tetapi data kamera tetap tersimpan.`,
@@ -231,6 +233,10 @@ export default function GroupManagement() {
       setSuccess("");
 
       const response = await fetch(`/api/group/${group.groupid}`, {
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
+        },
         method: "DELETE",
         credentials: "include",
       });
@@ -287,11 +293,12 @@ export default function GroupManagement() {
       const response = await fetch(
         `/api/group/${selectedGroup.groupid}/cameras`,
         {
-          method: "POST",
-          credentials: "include",
           headers: {
             "Content-Type": "application/json",
+            "X-API-KEY": import.meta.env.VITE_API_KEY,
           },
+          method: "POST",
+          credentials: "include",
           body: JSON.stringify({
             cameraId: selectedCamera,
           }),
