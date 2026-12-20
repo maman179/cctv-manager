@@ -20,11 +20,12 @@ export default function StreamingForm({ onSuccess, onCancel }) {
       setLoading(true);
 
       const response = await fetch("/api/streamings", {
-        method: "POST",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-API-KEY": import.meta.env.VITE_API_KEY,
         },
+        method: "POST",
+        credentials: "include",
         body: JSON.stringify({
           name: name.trim(),
           location: location.trim(),
