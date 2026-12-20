@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Cctv, Maximize, MapPin } from "lucide-react";
-
+import { Cctv, Maximize, MapPin, Video } from "lucide-react";
 import { getStreamStatus, getStreamToken } from "../../services/cameraService";
 import { openFullscreen } from "../../utils/fullscreen";
 
@@ -36,10 +35,8 @@ export default function CameraCard({ camera }) {
   const [checking, setChecking] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [streamError, setStreamError] = useState("");
+  const [isRecording, setIsRecording] = useState(false);
 
-  // =====================================
-  // CEK STATUS STREAM
-  // =====================================
   useEffect(() => {
     if (!streamPath) {
       setReady(false);
@@ -78,9 +75,7 @@ export default function CameraCard({ camera }) {
     };
   }, [streamPath]);
 
-  // =====================================
   // WEBRTC + TOKEN AUTHENTICATION
-  // =====================================
   useEffect(() => {
     if (!ready || !cameraId || !streamPath) {
       return;
@@ -172,6 +167,46 @@ export default function CameraCard({ camera }) {
     };
   }, [ready, cameraId, streamPath]);
 
+  // CEK STATUS RECORDING
+  useEffect(() => {
+    if (!cameraId) return;
+
+    let mounted = true;
+
+    const checkRecording = async () => {
+      try {
+        const response = await fetch("/status", {
+          credentials: "include",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error("Gagal mengambil status recording");
+        }
+
+        const active = (result.recordings || []).some(
+          (item) => String(item.cameraid) === String(cameraId),
+        );
+
+        if (mounted) {
+          setIsRecording(active);
+        }
+      } catch (error) {
+        console.error("RECORDING STATUS ERROR:", error);
+      }
+    };
+
+    checkRecording();
+
+    const interval = setInterval(checkRecording, 3000);
+
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
+  }, [cameraId]);
+
   return (
     <div className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg transition hover:border-blue-400">
       {/* AREA VIDEO */}
@@ -223,6 +258,19 @@ export default function CameraCard({ camera }) {
               <span className="h-2 w-2 animate-pulse rounded-full bg-blue-500" />
               Mencoba menghubungkan kembali...
             </div>
+          </div>
+        )}
+
+        {/* RECORDING INDICATOR */}
+        {isRecording && (
+          <div className="absolute left-3 top-3 z-20 flex items-center gap-2 rounded-lg border border-red-500/40 bg-black/80 px-3 py-2 shadow-lg">
+            <Video size={17} className="animate-pulse text-red-500" />
+
+            <span className="text-xs font-extrabold tracking-wider text-red-500">
+              REC
+            </span>
+
+            <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
           </div>
         )}
 

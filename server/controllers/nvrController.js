@@ -449,7 +449,6 @@ export const nvrList = (req, res) => {
 };
 
 //=======REACT=============//
-
 // REACT: GET DAFTAR NVR
 export const reactGetNVRs = (req, res) => {
   try {

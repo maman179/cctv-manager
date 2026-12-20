@@ -30,6 +30,9 @@ export default function CameraUserManagement() {
   const [scanProgress, setScanProgress] = useState(0);
   const [scanMessage, setScanMessage] = useState("");
 
+  const [recordingCameras, setRecordingCameras] = useState([]);
+  const [recordingLoading, setRecordingLoading] = useState({});
+
   const initialForm = {
     name: "",
     ip: "",
@@ -53,20 +56,14 @@ export default function CameraUserManagement() {
   const [form, setForm] = useState(initialForm);
   const [editForm, setEditForm] = useState(initialEditForm);
 
-  // =========================
   // STYLE INPUT
-  // =========================
-
   const inputClass =
     "w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500";
 
   const selectClass =
     "w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500 cursor-pointer";
 
-  // =========================
   // AMBIL DATA KAMERA
-  // =========================
-
   const fetchCameras = async () => {
     try {
       setLoading(true);
@@ -90,14 +87,37 @@ export default function CameraUserManagement() {
     }
   };
 
+  // STATUS RECORDING
+  const fetchRecordingStatus = async () => {
+    try {
+      const response = await fetch("/status", {
+        credentials: "include",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Gagal mengambil status recording");
+      }
+
+      const activeIds = (result.recordings || []).map((item) =>
+        String(item.cameraid),
+      );
+
+      setRecordingCameras(activeIds);
+    } catch (err) {
+      console.error("RECORDING STATUS ERROR:", err);
+    }
+  };
+
   useEffect(() => {
     fetchCameras();
+    fetchRecordingStatus();
+    const interval = setInterval(fetchRecordingStatus, 3000);
+    return () => clearInterval(interval);
   }, []);
 
-  // =========================
   // SCAN CAMERA ONVIF
-  // =========================
-
   const handleScanCamera = async () => {
     if (scanning) return;
 
@@ -167,10 +187,7 @@ export default function CameraUserManagement() {
     }
   };
 
-  // =========================
   // INPUT TAMBAH KAMERA
-  // =========================
-
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -180,10 +197,7 @@ export default function CameraUserManagement() {
     }));
   };
 
-  // =========================
   // INPUT EDIT KAMERA
-  // =========================
-
   const handleEditChange = (e) => {
     const { name, value } = e.target;
 
@@ -193,18 +207,12 @@ export default function CameraUserManagement() {
     }));
   };
 
-  // =========================
   // RESET FORM
-  // =========================
-
   const resetForm = () => {
     setForm(initialForm);
   };
 
-  // =========================
   // SIMPAN KAMERA MANUAL
-  // =========================
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -241,10 +249,7 @@ export default function CameraUserManagement() {
     }
   };
 
-  // =========================
   // BUKA FORM EDIT
-  // =========================
-
   const handleEdit = (camera) => {
     setError("");
     setSuccess("");
@@ -263,10 +268,7 @@ export default function CameraUserManagement() {
     setShowEditForm(true);
   };
 
-  // =========================
   // UPDATE KAMERA
-  // =========================
-
   const handleUpdate = async (e) => {
     e.preventDefault();
 
@@ -313,10 +315,7 @@ export default function CameraUserManagement() {
     }
   };
 
-  // =========================
   // DELETE KAMERA
-  // =========================
-
   const handleDelete = async (camera) => {
     const confirmed = window.confirm(
       `Apakah Anda yakin ingin menghapus kamera "${camera.name}" (${camera.ip})?`,
@@ -353,10 +352,54 @@ export default function CameraUserManagement() {
     }
   };
 
-  // =========================
-  // TAMPILAN
-  // =========================
+  // TOGGLE RECORDING
+  const handleToggleRecording = async (camera) => {
+    const cameraId = String(camera.cameraid);
 
+    const isRecording = recordingCameras.includes(cameraId);
+
+    try {
+      setRecordingLoading((prev) => ({
+        ...prev,
+        [cameraId]: true,
+      }));
+
+      setError("");
+      setSuccess("");
+
+      const endpoint = isRecording
+        ? `/stop-record/${cameraId}`
+        : `/start-record/${cameraId}`;
+
+      const response = await fetch(endpoint, {
+        credentials: "include",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || result.message || "Recording gagal");
+      }
+
+      setSuccess(
+        isRecording
+          ? `Recording ${camera.name} berhasil dihentikan.`
+          : `Recording ${camera.name} berhasil dimulai.`,
+      );
+
+      await fetchRecordingStatus();
+    } catch (err) {
+      setError(err.message);
+      await fetchRecordingStatus();
+    } finally {
+      setRecordingLoading((prev) => ({
+        ...prev,
+        [cameraId]: false,
+      }));
+    }
+  };
+
+  // TAMPILAN
   return (
     <div className="space-y-6">
       {/* HEADER */}
@@ -740,7 +783,7 @@ export default function CameraUserManagement() {
                   <th className="px-5 py-4">Nama Kamera</th>
                   <th className="px-5 py-4">IP Address</th>
                   <th className="px-5 py-4">Port</th>
-                  <th className="px-5 py-4">Status Data</th>
+                  <th className="px-5 py-4 text-center">Recording</th>
                   <th className="px-5 py-4 text-center">Aksi</th>
                 </tr>
               </thead>
@@ -762,10 +805,51 @@ export default function CameraUserManagement() {
                     <td className="px-5 py-4">{camera.port}</td>
 
                     <td className="px-5 py-4">
-                      <span className="inline-flex items-center gap-2 text-green-400">
-                        <Wifi size={15} />
-                        Terdaftar
-                      </span>
+                      {(() => {
+                        const cameraId = String(camera.cameraid);
+
+                        const isRecording = recordingCameras.includes(cameraId);
+
+                        const isLoading = recordingLoading[cameraId];
+
+                        return (
+                          <div className="flex items-center justify-center gap-3">
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={isRecording}
+                              disabled={isLoading}
+                              onClick={() => handleToggleRecording(camera)}
+                              title={
+                                isRecording
+                                  ? "Stop Recording"
+                                  : "Start Recording"
+                              }
+                              className={`relative h-7 w-12 rounded-full transition-all duration-300 ${
+                                isRecording ? "bg-red-600" : "bg-slate-600"
+                              } ${isLoading ? "cursor-wait opacity-50" : "cursor-pointer"}`}
+                            >
+                              <span
+                                className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 ${
+                                  isRecording ? "left-6" : "left-1"
+                                }`}
+                              />
+                            </button>
+
+                            <span
+                              className={`min-w-[75px] text-xs font-bold ${
+                                isRecording ? "text-red-400" : "text-slate-500"
+                              }`}
+                            >
+                              {isLoading
+                                ? "PROCESS..."
+                                : isRecording
+                                  ? "RECORDING"
+                                  : "STOPPED"}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </td>
 
                     <td className="px-5 py-4">

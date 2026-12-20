@@ -125,25 +125,15 @@ app.use("/", streamAuthRoutes);
 
 // ROUTES
 app.use("/", authRoutes);
-
 app.use("/", homeRoutes);
-
 app.use("/live", liveRoutes);
-
 app.use("/", cameraRoutes);
-
 app.use("/", streamingRoutes);
-
 app.use("/", videoRoutes);
-
 app.use("/", recordingRoutes);
-
 app.use("/nvr", nvrRoutes);
-
 app.use("/api/esp", espRoutes);
-
 app.use("/about", aboutRoutes);
-
 app.use("/api", apiRoutes);
 app.use("/api", streamAuthRoutes);
 

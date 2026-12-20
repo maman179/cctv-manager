@@ -19,13 +19,9 @@ export default function TreeView({
     <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
       {users.map((userData) => {
         const userId = String(userData.userid || userData._id);
-
         const userKey = `user-${userId}`;
-
         const groups = userData.groups || [];
-
         const totalUserGroup = userData.totalGroup ?? groups.length;
-
         const totalUserCamera =
           userData.totalCamera ??
           groups.reduce(
@@ -47,7 +43,6 @@ export default function TreeView({
               )}
 
               <User size={20} className="text-blue-500" />
-
               <div className="flex flex-1 flex-wrap items-center gap-x-8 gap-y-2">
                 <div>
                   <p className="text-xs text-slate-500">Username</p>

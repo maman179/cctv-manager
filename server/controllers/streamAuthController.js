@@ -92,28 +92,32 @@ export const getStreamToken = (req, res) => {
 };
 
 export const authenticateMediaMTX = (req, res) => {
-  try {
-    const { action, path, token, protocol } = req.body || {};
+  const { action, path, token, protocol, query } = req.body || {};
 
-    if (action !== "read") {
-      console.log("DITOLAK: ACTION TIDAK SESUAI");
-      return res.sendStatus(401);
-    }
+  // Ambil token dari query jika token tidak tersedia langsung
+  const params = new URLSearchParams(query || "");
+  const streamToken = token || params.get("token");
 
-    const validToken = validateStreamToken(token, path);
+  console.log("MEDIAMTX AUTH DEBUG:", {
+    action,
+    path,
+    protocol,
+    tokenReceived: Boolean(streamToken),
+    query,
+  });
 
-    if (!validToken) {
-      console.log("DITOLAK: TOKEN ATAU PATH TIDAK VALID");
-      return res.sendStatus(401);
-    }
-
-    console.log("AUTH BERHASIL");
-
-    return res.status(200).json({
-      expireAt: new Date(validToken.expiresAt).toISOString(),
-    });
-  } catch (error) {
-    console.error("MEDIAMTX AUTH ERROR:", error);
+  if (action !== "read") {
     return res.sendStatus(401);
   }
+
+  const validToken = validateStreamToken(streamToken, path);
+
+  if (!validToken) {
+    console.log("AUTH DITOLAK: TOKEN ATAU PATH TIDAK VALID");
+    return res.sendStatus(401);
+  }
+
+  console.log("AUTH BERHASIL:", path);
+
+  return res.sendStatus(200);
 };
