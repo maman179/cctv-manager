@@ -412,43 +412,6 @@ export const getNVRScanProgress = (req, res) => {
   return res.json(status);
 };
 
-// DAFTAR NVR
-export const nvrList = (req, res) => {
-  try {
-    const userId = req.session.user?.id;
-
-    if (!userId) {
-      return res.redirect("/login");
-    }
-
-    const nvrs = db
-      .prepare(
-        `
-        SELECT *
-        FROM nvrs
-        WHERE userid = ?
-        ORDER BY nvrid DESC
-      `,
-      )
-      .all(userId);
-
-    return res.render("nvr.ejs", {
-      layout: "layouts/admin-layouts.ejs",
-      title: "Daftar NVR",
-      nvrs,
-      msg: req.flash("msg"),
-      error: req.flash("error"),
-    });
-  } catch (error) {
-    console.error("NVR LIST ERROR:", error);
-
-    req.flash("error", "Gagal mengambil daftar NVR.");
-
-    return res.redirect("/");
-  }
-};
-
-//=======REACT=============//
 // REACT: GET DAFTAR NVR
 export const reactGetNVRs = (req, res) => {
   try {

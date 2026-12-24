@@ -57,9 +57,7 @@ router.get("/cameras", authRequired, (req, res) => {
   }
 });
 
-// ==========================================
 // GET SATU KAMERA
-// ==========================================
 router.get("/cameras/:id", authRequired, (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -123,9 +121,7 @@ router.get("/cameras/:id", authRequired, (req, res) => {
   }
 });
 
-// ==========================================
 // GET TREE USER -> GROUP -> CAMERA
-// ==========================================
 router.get("/groups", authRequired, (req, res) => {
   try {
     const user = req.session.user;
@@ -256,14 +252,10 @@ router.get("/groups", authRequired, (req, res) => {
   }
 });
 
-// ==========================================
 // FOLDER REKAMAN
-// ==========================================
 const RECORDS_DIR = path.join(process.cwd(), "app", "records");
 
-// ==========================================
 // GET DAFTAR REKAMAN
-// ==========================================
 router.get("/recordings", authRequired, async (req, res) => {
   try {
     const user = req.session.user;
@@ -359,9 +351,7 @@ router.get("/recordings", authRequired, async (req, res) => {
   }
 });
 
-// ==========================================
 // DOWNLOAD REKAMAN
-// ==========================================
 router.get("/recordings/:username/:filename", authRequired, (req, res) => {
   try {
     const user = req.session.user;
@@ -438,9 +428,7 @@ router.get("/recordings/:username/:filename", authRequired, (req, res) => {
   }
 });
 
-// ==========================================
 // PLAY VIDEO MP4
-// ==========================================
 router.get("/recordings/:username/:filename/play", authRequired, (req, res) => {
   try {
     const user = req.session.user;
@@ -494,9 +482,7 @@ router.get("/recordings/:username/:filename/play", authRequired, (req, res) => {
   }
 });
 
-// ==========================================
 // CEK STATUS STREAM MEDIAMTX
-// ==========================================
 router.get("/stream/status", async (req, res) => {
   try {
     const streamPath = req.query.path;

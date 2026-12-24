@@ -29,10 +29,7 @@ function getUserCamera(userId, cameraId) {
     .get(userId, cameraId);
 }
 
-// ==================================================
 // START RECORDING
-// ==================================================
-
 export const startRecording = (req, res) => {
   try {
     const user = req.session.user;
@@ -44,21 +41,10 @@ export const startRecording = (req, res) => {
       });
     }
 
-    // DEKLARASIKAN DAHULU
     const userId = user.id || user.userid;
     const username = user.username;
     const cameraId = String(req.params.id || "").trim();
-
-    // DEBUG
-    console.log("========== RECORDING DEBUG ==========");
-    console.log("SESSION USER:", user);
-    console.log("USER ID:", userId);
-    console.log("CAMERA ID:", cameraId);
-
     const camera = getUserCamera(userId, cameraId);
-
-    console.log("CAMERA RESULT:", camera);
-    console.log("=====================================");
 
     if (!camera) {
       return res.status(404).json({
@@ -66,8 +52,6 @@ export const startRecording = (req, res) => {
         message: "Camera not found",
       });
     }
-
-    // LANJUTKAN KODE START RECORDING
 
     if (isRecording(userId, cameraId)) {
       return res.status(400).json({
@@ -99,10 +83,7 @@ export const startRecording = (req, res) => {
   }
 };
 
-// ==================================================
 // STOP RECORDING
-// ==================================================
-
 export const stopRecording = async (req, res) => {
   try {
     const user = req.session.user;
@@ -151,10 +132,7 @@ export const stopRecording = async (req, res) => {
   }
 };
 
-// ==================================================
 // STATUS RECORDING
-// ==================================================
-
 export const recordingStatus = (req, res) => {
   try {
     const user = req.session.user;

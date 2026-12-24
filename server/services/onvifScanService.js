@@ -24,10 +24,7 @@ export function getScanStatus(userId) {
   );
 }
 
-// ==========================================
 // UPDATE STATUS
-// ==========================================
-
 function updateScanStatus(userId, data) {
   scanStatus.set(String(userId), {
     ...getScanStatus(userId),
@@ -35,10 +32,7 @@ function updateScanStatus(userId, data) {
   });
 }
 
-// ==========================================
 // TIMEOUT HELPER
-// ==========================================
-
 function withTimeout(promise, milliseconds, message) {
   let timer;
 
@@ -52,10 +46,7 @@ function withTimeout(promise, milliseconds, message) {
   ]).finally(() => clearTimeout(timer));
 }
 
-// ==========================================
 // NORMALIZE RTSP
-// ==========================================
-
 function normalizeRtsp(uri, ipAddress) {
   const parsed = new URL(uri);
 
@@ -73,10 +64,7 @@ function normalizeRtsp(uri, ipAddress) {
   return parsed.toString();
 }
 
-// ==========================================
 // PROSES SCAN KAMERA
-// ==========================================
-
 export async function scanCameras(userId, username = "", password = "") {
   userId = String(userId || "").trim();
 
@@ -107,10 +95,7 @@ export async function scanCameras(userId, username = "", password = "") {
   console.log("=================================");
 
   try {
-    // ========================================
-    // 1. AMBIL KAMERA YANG SUDAH TERDAFTAR
-    // ========================================
-
+    //AMBIL KAMERA YANG SUDAH TERDAFTAR
     const existingCameras = db
       .prepare(
         `
@@ -122,10 +107,7 @@ export async function scanCameras(userId, username = "", password = "") {
 
     const existingIPs = new Set(existingCameras.map((cam) => cam.ip));
 
-    // ========================================
-    // 2. PROGRESS SCAN
-    // ========================================
-
+    // PROGRESS SCAN
     const progressInterval = setInterval(() => {
       const current = getScanStatus(userId);
 
@@ -140,10 +122,7 @@ export async function scanCameras(userId, username = "", password = "") {
     let devices = [];
 
     try {
-      // ======================================
-      // 3. ONVIF DISCOVERY
-      // ======================================
-
+      // ONVIF DISCOVERY
       devices = await withTimeout(
         onvif.startProbe(),
         30000,
@@ -176,9 +155,7 @@ export async function scanCameras(userId, username = "", password = "") {
 
     const foundDevices = [];
 
-    // ========================================
-    // 4. PROSES SETIAP KAMERA
-    // ========================================
+    // PROSES SETIAP KAMERA
 
     for (let i = 0; i < devices.length; i++) {
       const cam = devices[i];
@@ -190,7 +167,6 @@ export async function scanCameras(userId, username = "", password = "") {
         }
 
         const xaddr = cam.xaddrs[0];
-
         let ipAddress;
 
         try {
@@ -212,10 +188,7 @@ export async function scanCameras(userId, username = "", password = "") {
           skippedCount,
         });
 
-        // ====================================
-        // 5. INISIALISASI ONVIF
-        // ====================================
-
+        // INISIALISASI ONVIF
         const device = new onvif.OnvifDevice({
           xaddr,
           user: username,
@@ -232,10 +205,7 @@ export async function scanCameras(userId, username = "", password = "") {
 
         console.log("INFORMASI KAMERA:", info);
 
-        // ====================================
-        // 6. AMBIL PROFILE ONVIF
-        // ====================================
-
+        // AMBIL PROFILE ONVIF
         const profilesResponse = await withTimeout(
           device.services.media.getProfiles(),
           15000,
@@ -249,17 +219,13 @@ export async function scanCameras(userId, username = "", password = "") {
         }
 
         const profileToken1 = profiles[0].$?.token;
-
         const profileToken2 = profiles[1]?.$?.token || profileToken1;
 
         if (!profileToken1) {
           throw new Error("Profile token tidak ditemukan");
         }
 
-        // ====================================
-        // 7. AMBIL RTSP UTAMA
-        // ====================================
-
+        // AMBIL RTSP UTAMA
         const uriResponse1 = await withTimeout(
           device.services.media.getStreamUri({
             ProfileToken: profileToken1,
@@ -269,10 +235,7 @@ export async function scanCameras(userId, username = "", password = "") {
           `RTSP utama timeout: ${ipAddress}`,
         );
 
-        // ====================================
-        // 8. AMBIL RTSP KEDUA
-        // ====================================
-
+        // AMBIL RTSP KEDUA
         const uriResponse2 = await withTimeout(
           device.services.media.getStreamUri({
             ProfileToken: profileToken2,
@@ -283,30 +246,21 @@ export async function scanCameras(userId, username = "", password = "") {
         );
 
         const uri = uriResponse1?.data?.GetStreamUriResponse?.MediaUri?.Uri;
-
         const uri1 = uriResponse2?.data?.GetStreamUriResponse?.MediaUri?.Uri;
 
         if (!uri) {
           throw new Error("URL RTSP tidak ditemukan");
         }
 
-        // ====================================
-        // 9. NORMALISASI RTSP
-        // ====================================
-
+        // NORMALISASI RTSP
         const rtspRecord = normalizeRtsp(uri, ipAddress);
-
         const rtspPreview = normalizeRtsp(uri1 || uri, ipAddress);
-
         const rtspPort = new URL(rtspRecord).port || "554";
 
         console.log("RTSP UTAMA:", rtspRecord);
         console.log("RTSP KEDUA:", rtspPreview);
 
-        // ====================================
-        // 10. CEK DATABASE BERDASARKAN IP
-        // ====================================
-
+        // CEK DATABASE BERDASARKAN IP
         const existing = db
           .prepare(
             `
@@ -320,42 +274,14 @@ export async function scanCameras(userId, username = "", password = "") {
 
         let cameraId;
 
-        // ====================================
-        // 11. SIMPAN / UPDATE KAMERA
-        // ====================================
-
+        // SIMPAN KAMERA TANPA MENGUBAH DATA MASTER
         const saveTransaction = db.transaction(() => {
           if (existing) {
-            // Kamera sudah ada
+            // Kamera sudah terdaftar
             cameraId = String(existing.cameraid);
 
-            console.log("KAMERA SUDAH TERDAFTAR:", cameraId);
-
-            // Update informasi dan RTSP
-            // Jangan menimpa username/password
-            // yang sudah diisi melalui Edit Camera.
-
-            db.prepare(
-              `
-              UPDATE cameras
-              SET
-                port = ?,
-                manufacturer = ?,
-                model = ?,
-                firmwareVersion = ?,
-                serialNumber = ?,
-                rtsp = ?,
-                rtsp1 = ?
-              WHERE cameraid = ?
-            `,
-            ).run(
-              rtspPort,
-              info.Manufacturer || "",
-              info.Model || "",
-              info.FirmwareVersion || "",
-              info.SerialNumber || "",
-              rtspRecord,
-              rtspPreview,
+            console.log(
+              "KAMERA SUDAH TERDAFTAR, DATA MASTER TIDAK DIUBAH:",
               cameraId,
             );
           } else {
@@ -364,23 +290,23 @@ export async function scanCameras(userId, username = "", password = "") {
 
             db.prepare(
               `
-              INSERT INTO cameras (
-                cameraid,
-                name,
-                ip,
-                port,
-                username,
-                password,
-                manufacturer,
-                model,
-                firmwareVersion,
-                serialNumber,
-                rtsp,
-                rtsp1,
-                ip_esp
-              )
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `,
+      INSERT INTO cameras (
+        cameraid,
+        name,
+        ip,
+        port,
+        username,
+        password,
+        manufacturer,
+        model,
+        firmwareVersion,
+        serialNumber,
+        rtsp,
+        rtsp1,
+        ip_esp
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
             ).run(
               cameraId,
               cam.name || info.Model || `Camera ${ipAddress}`,
@@ -400,27 +326,23 @@ export async function scanCameras(userId, username = "", password = "") {
             console.log("KAMERA BARU DISIMPAN:", cameraId);
           }
 
-          // ==================================
-          // 12. RELASI USER DAN KAMERA
-          // ==================================
-
+          // TAMBAHKAN RELASI USER DAN KAMERA
           db.prepare(
             `
-            INSERT OR IGNORE INTO user_cameras (
-              userid,
-              cameraid
-            )
-            VALUES (?, ?)
-          `,
+    INSERT OR IGNORE INTO user_cameras (
+      userid,
+      cameraid
+    )
+    VALUES (?, ?)
+  `,
           ).run(userId, cameraId);
+
+          console.log("RELASI USER_CAMERA DIPROSES:", userId, cameraId);
         });
 
         saveTransaction();
 
-        // ====================================
-        // 13. AMBIL DATA KAMERA
-        // ====================================
-
+        // AMBIL DATA KAMERA
         const savedCamera = db
           .prepare(
             `
@@ -432,9 +354,7 @@ export async function scanCameras(userId, username = "", password = "") {
           .get(cameraId);
 
         foundDevices.push(savedCamera);
-
         existingIPs.add(ipAddress);
-
         savedCount++;
 
         console.log("KAMERA BERHASIL DISIMPAN:", ipAddress);
@@ -453,10 +373,7 @@ export async function scanCameras(userId, username = "", password = "") {
       });
     }
 
-    // ========================================
-    // 14. UPDATE MEDIAMTX
-    // ========================================
-
+    // UPDATE MEDIAMTX
     updateScanStatus(userId, {
       scanning: true,
       progress: 90,
@@ -467,16 +384,11 @@ export async function scanCameras(userId, username = "", password = "") {
 
     if (savedCount > 0) {
       await generateMediaMTX();
-
       await restartMediaMTX();
-
       await reloadFFmpeg();
     }
 
-    // ========================================
-    // 15. SCAN SELESAI
-    // ========================================
-
+    // SCAN SELESAI
     updateScanStatus(userId, {
       scanning: false,
       progress: 100,
@@ -485,11 +397,9 @@ export async function scanCameras(userId, username = "", password = "") {
       skippedCount,
     });
 
-    console.log("=================================");
     console.log("SCAN ONVIF SELESAI");
     console.log("BERHASIL:", savedCount);
     console.log("DILEWATI:", skippedCount);
-    console.log("=================================");
 
     return {
       total: devices.length,

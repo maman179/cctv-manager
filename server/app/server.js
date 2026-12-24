@@ -4,7 +4,9 @@ import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import cors from "cors";
+
 import "../database/init.js";
+
 import getLocalIP from "../helpers/getLocalIP.js";
 import loadCameras from "../helpers/loadCameras.js";
 
@@ -15,20 +17,14 @@ import {
 
 import { startCameraPipeline } from "../services/ffmpegService.js";
 
-import expressLayouts from "express-ejs-layouts";
-import methodOverride from "method-override";
-import flash from "connect-flash";
 import cookieParser from "cookie-parser";
 import session from "express-session";
 
 // Routes
 import authRoutes from "../routes/authRoutes.js";
-import homeRoutes from "../routes/homeRoutes.js";
-import liveRoutes from "../routes/liveRoutes.js";
 import cameraRoutes from "../routes/cameraRoutes.js";
 import videoRoutes from "../routes/videoRoutes.js";
 import recordingRoutes from "../routes/recordingRoutes.js";
-import aboutRoutes from "../routes/aboutRoutes.js";
 import streamingRoutes from "../routes/streamingRoutes.js";
 import espRoutes from "../routes/espRoutes.js";
 import nvrRoutes from "../routes/nvrRoutes.js";
@@ -49,15 +45,11 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 const PORT = Number(process.env.PORT) || 3001;
 
 // LOKASI FOLDER
-const VIEWS_DIR = path.join(ROOT_DIR, "views");
-const PUBLIC_DIR = path.join(ROOT_DIR, "public");
-const NODE_MODULES_DIR = path.join(ROOT_DIR, "node_modules");
 const CLIENT_DIST = path.join(ROOT_DIR, "client-dist");
 
-/// RECORDS disimpan di SERVER/app/records
+// RECORDS
 const RECORDS_DIR = path.join(__dirname, "records");
 
-// Pastikan folder tersedia
 fs.mkdirSync(RECORDS_DIR, { recursive: true });
 
 // LOAD CAMERA
@@ -77,10 +69,11 @@ app.use(
   }),
 );
 
-// REACT FRONTEND
-app.use(express.static(CLIENT_DIST));
+// BODY PARSER
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 
-// SESSION & FLASH
+// SESSION
 app.use(cookieParser("secret"));
 
 app.use(
@@ -95,50 +88,38 @@ app.use(
   }),
 );
 
-app.use(flash());
-
-app.use((req, res, next) => {
-  res.locals.session = req.session;
-  next();
-});
-
-// MIDDLEWARE
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
-app.use(methodOverride("_method"));
-app.use(express.static(PUBLIC_DIR));
-app.set("view engine", "ejs");
-app.set("views", VIEWS_DIR);
-app.use(expressLayouts);
-app.set("layout", "layouts/main-layouts");
-
-// Static folder records
+// STATIC RECORDS
 app.use("/records", express.static(RECORDS_DIR));
-
-// GSAP
-app.use("/gsap", express.static(path.join(NODE_MODULES_DIR, "gsap", "dist")));
 
 // REACT FRONTEND
 app.use(express.static(CLIENT_DIST));
+
+// GSAP
+app.use(
+  "/gsap",
+  express.static(path.join(ROOT_DIR, "node_modules", "gsap", "dist")),
+);
+
+// STREAM AUTH
 app.use("/", streamAuthRoutes);
 
-// ROUTES
+// API ROUTES
 app.use("/", authRoutes);
-app.use("/", homeRoutes);
-app.use("/live", liveRoutes);
 app.use("/", cameraRoutes);
 app.use("/", streamingRoutes);
 app.use("/", videoRoutes);
 app.use("/", recordingRoutes);
+
 app.use("/nvr", nvrRoutes);
 app.use("/api/esp", espRoutes);
-app.use("/about", aboutRoutes);
 app.use("/api", apiRoutes);
+
+// STREAM AUTH API
 app.use("/api", streamAuthRoutes);
 
 // SPA FALLBACK
 app.get("*", (req, res, next) => {
-  if (req.path.startsWith("/api/")) {
+  if (req.path.startsWith("/api/") || req.path.startsWith("/records/")) {
     return next();
   }
 

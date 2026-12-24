@@ -16,7 +16,6 @@ import NVRManagement from "../components/management/NVRManagement";
 
 export default function Management({ user, onBack }) {
   const [activeMenu, setActiveMenu] = useState("streaming");
-
   const menus = [
     {
       id: "streaming",

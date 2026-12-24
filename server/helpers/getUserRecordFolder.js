@@ -18,9 +18,7 @@ function getUserRecordFolder(username) {
   }
 
   const safeUsername = String(username).replace(/[<>:"/\\|?*\x00-\x1F]/g, "_");
-
   const folder = path.join(RECORDS_DIR, safeUsername);
-
   fs.mkdirSync(folder, { recursive: true });
 
   return folder;

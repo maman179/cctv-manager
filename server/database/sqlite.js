@@ -23,6 +23,5 @@ const db = new Database(dbPath);
 
 // Aktifkan foreign key
 db.pragma("foreign_keys = ON");
-console.log("DATABASE AKTIF:", dbPath);
 
 export default db;

@@ -265,19 +265,6 @@ export default function CameraCard({ camera }) {
           </div>
         )}
 
-        {/* RECORDING INDICATOR */}
-        {isRecording && (
-          <div className="absolute left-3 top-3 z-20 flex items-center gap-2 rounded-lg border border-red-500/40 bg-black/80 px-3 py-2 shadow-lg">
-            <Video size={17} className="animate-pulse text-red-500" />
-
-            <span className="text-xs font-extrabold tracking-wider text-red-500">
-              REC
-            </span>
-
-            <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
-          </div>
-        )}
-
         {/* STATUS BADGE */}
         <div
           className={`absolute right-3 top-3 z-20 flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-extrabold text-white shadow-lg ${
@@ -315,10 +302,14 @@ export default function CameraCard({ camera }) {
               <MapPin size={12} />
               {camera.ip || "-"}
             </span>
-
             <span className="text-slate-400">•</span>
-
             <span>{camera.groupname || "-"}</span>
+            {/* RECORDING STATUS */}
+            {isRecording && (
+              <span className="ml-1 inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2 py-1 font-bold text-red-600">
+                <Video size={13} className="animate-pulse" />
+              </span>
+            )}
           </div>
         </div>
       </div>

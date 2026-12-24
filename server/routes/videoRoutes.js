@@ -1,15 +1,11 @@
 import express from "express";
 import fs from "fs";
 import path from "path";
-import { videoList } from "../controllers/videoController.js";
 import { authRequired } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
 const RECORDS_DIR = path.join(process.cwd(), "app", "records");
-
-// ================= HALAMAN VIDEO =================
-router.get("/videos", authRequired, videoList);
 
 // ================= DOWNLOAD VIDEO =================
 router.get("/download/:filename", authRequired, (req, res) => {
