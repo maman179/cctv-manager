@@ -144,13 +144,25 @@ export const recordingStatus = (req, res) => {
       });
     }
 
-    const userId = user.id || user.userid;
+    const userId = String(user.id || user.userid);
+    const isAdmin = user.role === "admin";
+
+    // AMBIL SELURUH RECORDING AKTIF
+    const allRecordings = getActiveRecordings();
+
+    // ADMIN MELIHAT RECORDING SEMUA USER
+    // USER HANYA MELIHAT RECORDING MILIKNYA
+    const recordings = isAdmin
+      ? allRecordings
+      : allRecordings.filter((rec) => String(rec.userid) === userId);
 
     return res.json({
       success: true,
-      recordings: getActiveRecordings().filter((rec) => rec.userid === userId),
+      recordings,
     });
   } catch (error) {
+    console.error("RECORDING STATUS ERROR:", error);
+
     return res.status(500).json({
       success: false,
       message: error.message,

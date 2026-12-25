@@ -20,9 +20,15 @@ export function generateMediaMTX() {
   const cams = db
     .prepare(
       `
-      SELECT cameraid, rtsp
-      FROM cameras
-      ORDER BY cameraid ASC
+      SELECT DISTINCT
+        c.cameraid,
+        c.rtsp
+      FROM user_cameras uc
+      INNER JOIN cameras c
+        ON c.cameraid = uc.cameraid
+      WHERE c.rtsp IS NOT NULL
+        AND c.rtsp != ''
+      ORDER BY c.cameraid ASC
     `,
     )
     .all();
@@ -49,6 +55,7 @@ authHTTPAddress: http://127.0.0.1:3001/api/mediamtx/auth
 
 paths:
 `;
+
   cams.forEach((cam) => {
     const id = `cam${cam.cameraid}`;
 
@@ -65,12 +72,11 @@ paths:
     source: publisher
 `;
 
-  fs.mkdirSync(path.dirname(CONFIG_PATH), {
-    recursive: true,
-  });
+  fs.mkdirSync(BASE_DIR, { recursive: true });
 
   fs.writeFileSync(CONFIG_PATH, config, "utf8");
 
+  console.log("JUMLAH KAMERA:", cams.length);
   console.log("DATA CAMERA:", cams);
   console.log("MediaMTX executable:", MEDIAMTX_PATH);
   console.log("MediaMTX config:", CONFIG_PATH);
@@ -119,6 +125,20 @@ export function startMediaMTX() {
     console.log("MediaMTX stopped:", code);
     mediamtxProcess = null;
   });
+}
+
+// RELOAD KONFIGURASI TANPA RESTART SERVER
+export function reloadMediaMTXConfig() {
+  try {
+    const configPath = generateMediaMTX();
+
+    console.log("[MediaMTX] Config berhasil dibuat:", configPath);
+
+    return true;
+  } catch (error) {
+    console.error("[MediaMTX] Gagal membuat config:", error);
+    return false;
+  }
 }
 
 // STOP MEDIAMTX

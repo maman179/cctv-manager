@@ -294,7 +294,8 @@ export default function CameraCard({ camera }) {
       <div className="flex items-center justify-between gap-3 p-3">
         <div className="min-w-0">
           <h4 className="truncate text-sm font-semibold text-slate-800">
-            {camera.name || `Kamera ${cameraId}`}
+            {camera.name || `Kamera ${cameraId}`} [
+            {camera.cameraid || `Kamera ${cameraId}`}]
           </h4>
 
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">

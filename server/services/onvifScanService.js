@@ -2,7 +2,7 @@ import db from "../database/sqlite.js";
 import onvif from "node-onvif";
 import { randomBytes } from "crypto";
 
-import { generateMediaMTX, restartMediaMTX } from "./mediamtxService.js";
+import { reloadMediaMTXConfig } from "./mediamtxService.js";
 
 import { reloadFFmpeg } from "./ffmpegService.js";
 
@@ -383,11 +383,14 @@ export async function scanCameras(userId, username = "", password = "") {
     });
 
     if (savedCount > 0) {
-      await generateMediaMTX();
-      await restartMediaMTX();
-      await reloadFFmpeg();
-    }
+      try {
+        const reloadResult = reloadMediaMTXConfig();
 
+        console.log("HASIL GENERATE MEDIAMTX:", reloadResult);
+      } catch (error) {
+        console.error("GAGAL GENERATE MEDIAMTX:", error);
+      }
+    }
     // SCAN SELESAI
     updateScanStatus(userId, {
       scanning: false,

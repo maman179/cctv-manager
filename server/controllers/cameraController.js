@@ -4,6 +4,7 @@ import { body, validationResult } from "express-validator";
 import {
   generateMediaMTX,
   restartMediaMTX,
+  reloadMediaMTXConfig,
 } from "../services/mediamtxService.js";
 import { reloadFFmpeg } from "../services/ffmpegService.js";
 import { randomBytes } from "crypto";
@@ -589,23 +590,22 @@ export const reactUpdateCamera = async (req, res) => {
       );
     });
 
+    // JALANKAN TRANSAKSI DATABASE
     updateTransaction();
 
-    // RESTART MEDIAMTX DAN FFMPEG
-    await restartMediaMTX();
-    await reloadFFmpeg();
+    console.log("KAMERA BERHASIL DIPERBARUI:", targetCameraId);
 
-    console.log("=================================");
-    console.log("CAMERA BERHASIL DIPERBARUI");
-    console.log("USER ID:", userId);
-    console.log("OLD CAMERA ID:", cameraId);
-    console.log("TARGET CAMERA ID:", targetCameraId);
-    console.log("OWNERS:", owners);
-    console.log("=================================");
+    // GENERATE ULANG KONFIGURASI MEDIAMTX
+    try {
+      const reloadResult = reloadMediaMTXConfig();
+      console.log("HASIL GENERATE MEDIAMTX:", reloadResult);
+    } catch (error) {
+      console.error("GAGAL GENERATE MEDIAMTX:", error);
+    }
 
     return res.json({
       success: true,
-      message: "Data kamera berhasil diperbarui",
+      message: "Kamera berhasil diperbarui",
       cameraid: targetCameraId,
     });
   } catch (error) {
@@ -692,11 +692,13 @@ export const deleteCamera = async (req, res) => {
     });
 
     // RELOAD MEDIAMTX DAN FFMPEG
+    // GENERATE ULANG KONFIGURASI MEDIAMTX
     try {
-      await restartMediaMTX();
-      await reloadFFmpeg();
+      const reloadResult = reloadMediaMTXConfig();
+
+      console.log("HASIL GENERATE MEDIAMTX:", reloadResult);
     } catch (reloadError) {
-      console.error("GAGAL RELOAD MEDIAMTX / FFMPEG:", reloadError.message);
+      console.error("GAGAL GENERATE MEDIAMTX:", reloadError.message);
     }
     return res.json({
       success: true,

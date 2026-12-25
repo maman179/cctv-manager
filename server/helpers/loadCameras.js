@@ -5,7 +5,7 @@ function loadCameras() {
     const cameras = db
       .prepare(
         `
-      SELECT * FROM cameras
+      SELECT * FROM user_cameras
       ORDER BY cameraid ASC
     `,
       )
